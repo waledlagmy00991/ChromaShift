@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ChromaShift — Password-Based Image Encryption</title>
+<meta name="description" content="ChromaShift: a three-stage password-based image cipher (transposition, Feistel mixing, boomerang autokey) running 100% in your browser, byte-for-byte identical to the Python reference." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/demo.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="eyebrow">Image encryption · Live demo</p>
+    <h1>Chroma<em>Shift</em></h1>
+    <p class="lede">A password-based image cipher in three stages — transposition,
+      Feistel mixing, and a boomerang autokey wave. Everything runs locally in
+      your browser, byte-for-byte identical to the Python reference.</p>
+    <ol class="stage-names" aria-label="Cipher stages">
+      <li><span>01</span> Transposition</li>
+      <li><span>02</span> Feistel</li>
+      <li><span>03</span> Boomerang</li>
+    </ol>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage-pane" aria-label="Image stage">
+    <div class="frame" id="drop-frame">
+      <canvas id="main-canvas"></canvas>
+      <div class="drop-hint" id="drop-hint">Drop an image to replace the sample</div>
+    </div>
+    <div class="stage-strip" id="stage-strip" aria-label="Stage previews"></div>
+    <dl class="metrics" id="metrics" aria-live="polite">
+      <div><dt>Entropy</dt><dd id="m-entropy">—</dd></div>
+      <div><dt>Pixels changed</dt><dd id="m-npcr">—</dd></div>
+      <div><dt>UACI</dt><dd id="m-uaci">—</dd></div>
+      <div><dt>Size</dt><dd id="m-size">—</dd></div>
+      <div><dt>Time</dt><dd id="m-time">—</dd></div>
+    </dl>
+  </section>
+
+  <aside class="panel" aria-label="Controls">
+    <div class="field">
+      <label for="file-input">Image</label>
+      <label class="upload" for="file-input">
+        <span>Upload or drop an image</span>
+        <span class="upload-note">PNG · JPEG · WebP — processed on this device only</span>
+      </label>
+      <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden />
+      <p class="note" id="size-note">Images larger than 1024 px on the longest side are
+        downscaled before processing; the cipher itself is exact on the processed pixels.</p>
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="text" id="password" value="chromashift" autocomplete="off"
+             spellcheck="false" placeholder="Type a password" />
+      <p class="note">The same password, mode and rounds decrypt the image — here or in Python.</p>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="mode">Mode</label>
+        <select id="mode">
+          <option value="boomerang" selected>Full cipher</option>
+          <option value="autokey">Feistel + Boomerang</option>
+          <option value="transposition">Transposition only</option>
+        </select>
+      </div>
+      <div class="field field-rounds">
+        <label for="rounds">Rounds</label>
+        <input type="number" id="rounds" value="1" min="1" max="10" step="1" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btn-encrypt" class="btn btn-primary" type="button">Encrypt</button>
+      <button id="btn-decrypt" class="btn" type="button">Decrypt</button>
+    </div>
+    <button id="btn-download" class="btn btn-wide" type="button" disabled>Download result as PNG</button>
+    <button id="btn-reset" class="btn btn-ghost btn-wide" type="button">Restore sample image</button>
+
+    <p class="status" id="status" aria-live="polite">Sample loaded. Press Encrypt.</p>
+
+    <div class="how">
+      <h2>How it works</h2>
+      <p><strong>Transposition</strong> cyclically shifts every row and column by
+        password-derived amounts. <strong>Feistel</strong> mixes each pixel's channels
+        against a key stream. <strong>Boomerang</strong> runs an autokey wave forward
+        and backward, so a one-pixel change avalanches across the whole image.</p>
+      <p>Keys come from Python's <code>random.Random(password + salt)</code> — this page
+        reimplements CPython's seeding (SHA-512 + MT19937) in JavaScript, so the
+        ciphertext matches <code>algorithms.py</code> exactly.</p>
+    </div>
+  </aside>
+</main>
+
+<footer class="footer">
+  <p>ChromaShift is an educational cipher built for a university Security project —
+    it is not a replacement for AES or any audited standard. No image ever leaves your device.</p>
+  <p><a href="https://github.com/waledlagmy00991/ChromaShift">Source on GitHub</a> ·
+     Waleed · Youssef Ashraf · Youssef Abu Basha · Mahmoud Haroun</p>
+</footer>
+
+<script src="assets/chroma-core.js"></script>
+<script src="assets/demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chroma — Image Cipher Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <svg viewBox="0 0 28 28" width="21" height="21" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="13" height="13" rx="2" stroke="#F5F5F3" stroke-width="1.75"/>
+                <rect x="12" y="12" width="13" height="13" rx="2" stroke="#F5F5F3" stroke-width="1.75"/>
+                <circle cx="14" cy="14" r="2.2" fill="#FF4D2A"/>
+            </svg>
+            <span class="brand-name">Chroma</span>
+        </div>
+
+        <nav class="segmented-nav" id="mode-switcher" role="tablist">
+            <div class="segmented-thumb" id="mode-thumb"></div>
+            <button class="seg-btn" data-mode="transposition" role="tab">Rubik 2D</button>
+            <button class="seg-btn" data-mode="autokey" role="tab">Feistel &amp; Boomerang</button>
+            <button class="seg-btn active" data-mode="boomerang" role="tab">Full Cipher</button>
+        </nav>
+
+        <div class="topbar-actions">
+            <button class="ghost-btn" id="btn-butterfly">Avalanche</button>
+            <button class="ghost-btn" id="btn-e2e">E2E Demo</button>
+        </div>
+    </header>
+
+    <main class="studio">
+        <section class="viewport-pane">
+            <div class="canvas-stage" id="canvas-stage">
+                <div class="canvas-frame" id="canvas-frame">
+                    <canvas id="main-canvas"></canvas>
+                    <canvas id="fx-canvas"></canvas>
+
+                    <div class="split-divider hidden" id="split-divider">
+                        <div class="split-line"></div>
+                        <div class="split-handle">
+                            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <polyline points="5 3 1 8 5 13"/>
+                                <polyline points="11 3 15 8 11 13"/>
+                            </svg>
+                        </div>
+                        <span class="split-tag split-tag-left">Original</span>
+                        <span class="split-tag split-tag-right">Encrypted</span>
+                    </div>
+
+                    <div class="pixel-loupe hidden" id="pixel-loupe">
+                        <canvas id="loupe-canvas" width="162" height="162"></canvas>
+                        <div class="loupe-bar">
+                            <span id="loupe-coords">0, 0</span>
+                            <code id="loupe-rgb">RGB(0, 0, 0)</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="toast hidden" id="verify-toast"></div>
+            </div>
+
+            <div class="stage-dock">
+                <div class="status-pill" id="status-indicator">
+                    <span class="pulse-dot"></span>
+                    <span id="stage-live-tag">Ready</span>
+                </div>
+
+                <div class="stage-steps" id="pipeline-rail">
+                    <div class="step-item" data-step="ingest">
+                        <span class="step-dot"></span>
+                        <span>Pixels</span>
+                    </div>
+                    <span class="step-dash"></span>
+                    <div class="step-item" data-step="rubik">
+                        <span class="step-dot"></span>
+                        <span>Transposition</span>
+                    </div>
+                    <span class="step-dash"></span>
+                    <div class="step-item" data-step="feistel">
+                        <span class="step-dot"></span>
+                        <span>Feistel</span>
+                    </div>
+                    <span class="step-dash"></span>
+                    <div class="step-item" data-step="boomerang">
+                        <span class="step-dot"></span>
+                        <span>Boomerang</span>
+                    </div>
+                </div>
+
+                <div class="dock-right">
+                    <label class="switch-control" id="loupe-wrap">
+                        <input type="checkbox" id="loupe-toggle" />
+                        <span class="switch-track"></span>
+                        <span class="switch-text">Pixel Zoom</span>
+                    </label>
+                    <label class="switch-control" id="compare-wrap">
+                        <input type="checkbox" id="split-toggle" />
+                        <span class="switch-track"></span>
+                        <span class="switch-text">Compare</span>
+                    </label>
+                    <span class="metric-chip" id="metric-readout"></span>
+                </div>
+            </div>
+        </section>
+
+        <aside class="inspector">
+            <div class="inspector-section">
+                <div class="sec-head">
+                    <span class="sec-title">Image</span>
+                    <button class="text-action" id="btn-browse">Upload</button>
+                </div>
+
+                <div class="dropzone" id="dropzone">
+                    <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" hidden />
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <path d="M12 16V4m0 0l-4 4m4-4l4 4"/>
+                        <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>
+                    </svg>
+                    <span>Drop image or click</span>
+                </div>
+
+                <div class="sample-strip">
+                    <button class="sample-chip active" data-sample="bauhaus">Bauhaus</button>
+                    <button class="sample-chip" data-sample="solaris">Solaris</button>
+                    <button class="sample-chip" data-sample="chart">Chart</button>
+                </div>
+            </div>
+
+            <div class="inspector-section">
+                <div class="sec-head">
+                    <span class="sec-title">Secret Key</span>
+                    <button class="text-action" id="gen-key-btn">Random</button>
+                </div>
+
+                <div class="input-field">
+                    <input type="text" id="key-input" value="chroma-2026" placeholder="Enter secret key..." autocomplete="off" spellcheck="false" />
+                    <button class="field-icon-btn" id="toggle-key-vis" aria-label="Toggle visibility">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75">
+                            <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/>
+                            <circle cx="12" cy="12" r="2.8"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="rounds-row">
+                    <label class="rounds-label" for="rounds-input">Rounds</label>
+                    <div class="stepper">
+                        <button type="button" class="step-btn" id="rounds-dec" aria-label="Decrease rounds">&minus;</button>
+                        <input type="number" id="rounds-input" value="1" min="1" max="10" />
+                        <button type="button" class="step-btn" id="rounds-inc" aria-label="Increase rounds">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="inspector-section">
+                <div class="sec-head">
+                    <span class="sec-title">Speed</span>
+                </div>
+                <div class="pace-switch" id="speed-pills">
+                    <button class="pace-btn active" data-speed="cinematic">Slow</button>
+                    <button class="pace-btn" data-speed="fast">Fast</button>
+                    <button class="pace-btn" data-speed="instant">Instant</button>
+                </div>
+            </div>
+
+            <div class="inspector-section inspector-actions">
+                <button class="btn-primary" id="btn-encrypt">
+                    <span>Encrypt</span>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="11" width="16" height="10" rx="2"/>
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                    </svg>
+                </button>
+
+                <button class="btn-secondary" id="btn-decrypt" disabled>
+                    <span>Decrypt</span>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="11" width="16" height="10" rx="2"/>
+                        <path d="M8 11V7a4 4 0 0 1 7.8-1"/>
+                    </svg>
+                </button>
+
+                <button class="btn-util" id="btn-download" disabled>Save PNG</button>
+            </div>
+        </aside>
+    </main>
+
+    <div class="modal-backdrop hidden" id="butterfly-modal">
+        <div class="modal-sheet">
+            <div class="modal-top">
+                <div>
+                    <span class="modal-eyebrow">Sensitivity Proof</span>
+                    <h2>1-Pixel Avalanche Test</h2>
+                </div>
+                <button class="modal-close" data-close="butterfly-modal" aria-label="Close">&times;</button>
+            </div>
+            <p class="modal-desc">
+                One pixel at the bottom-right corner is changed by <code>+1</code>, then both images are encrypted in Python using the same key and rounds.
+            </p>
+
+            <div class="avalanche-grid">
+                <figure class="av-card">
+                    <canvas id="bf-canvas-a"></canvas>
+                    <figcaption>Original encrypted</figcaption>
+                </figure>
+                <figure class="av-card">
+                    <canvas id="bf-canvas-b"></canvas>
+                    <figcaption>Last pixel +1 encrypted</figcaption>
+                </figure>
+                <figure class="av-card av-card-accent">
+                    <canvas id="bf-canvas-diff"></canvas>
+                    <figcaption>Difference map</figcaption>
+                </figure>
+            </div>
+
+            <div class="modal-stats">
+                <div class="ms-cell">
+                    <span class="ms-label">Pixels changed (NPCR)</span>
+                    <strong id="bf-npcr">0.00%</strong>
+                </div>
+                <div class="ms-cell">
+                    <span class="ms-label">Intensity diff (UACI)</span>
+                    <strong id="bf-uaci">0.00%</strong>
+                </div>
+                <div class="ms-cell">
+                    <span class="ms-label">Result</span>
+                    <strong id="bf-verdict">&mdash;</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="e2e-modal">
+        <div class="modal-sheet modal-wide">
+            <div class="modal-top">
+                <div>
+                    <span class="modal-eyebrow">End-to-End Architecture</span>
+                    <h2>Server-Blind Media Delivery</h2>
+                </div>
+                <button class="modal-close" data-close="e2e-modal" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="e2e-track">
+                <div class="e2e-card" id="e2e-sender">
+                    <span class="e2e-step-tag">01 · Sender</span>
+                    <canvas id="e2e-canvas-sender"></canvas>
+                    <p>Encrypted locally before upload.</p>
+                </div>
+
+                <div class="e2e-bridge">
+                    <div class="e2e-rail"><span class="e2e-pulse" id="e2e-pkt-1"></span></div>
+                    <span>Ciphertext</span>
+                </div>
+
+                <div class="e2e-card e2e-server" id="e2e-server">
+                    <span class="e2e-step-tag">02 · Server</span>
+                    <canvas id="e2e-canvas-server"></canvas>
+                    <p>Sees only random noise.</p>
+                </div>
+
+                <div class="e2e-bridge">
+                    <div class="e2e-rail"><span class="e2e-pulse" id="e2e-pkt-2"></span></div>
+                    <span>Key</span>
+                </div>
+
+                <div class="e2e-card" id="e2e-receiver">
+                    <span class="e2e-step-tag">03 · Receiver</span>
+                    <canvas id="e2e-canvas-receiver"></canvas>
+                    <p id="e2e-receiver-status">Waiting...</p>
+                </div>
+            </div>
+
+            <div class="e2e-bar">
+                <div class="e2e-meta">
+                    <span>Media key <code id="e2e-key-display">&mdash;</code></span>
+                    <span>Integrity <code id="e2e-integrity">Pending</code></span>
+                </div>
+                <button class="btn-primary btn-sm" id="e2e-replay-btn">Replay</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="visualizer.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
