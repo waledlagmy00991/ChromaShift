@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChromaShift — Password-Based Image Encryption</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/deck.css">
+</head>
+<body>
+<div id="viewport">
+ <main id="stage" aria-live="polite">
+
+  <!-- 1 TITLE -->
+  <section class="slide title-slide" data-section="Research presentation">
+    <div class="title-copy">
+      <div class="eyebrow"><span class="dot blue"></span> Image encryption · Security project</div>
+      <h1>Chroma<span>Shift</span></h1>
+      <p class="subtitle">Password-based image encryption through transposition, Feistel color mixing, and bidirectional autokey diffusion.</p>
+      <div class="team-line">Waleed &nbsp;·&nbsp; Youssef Ashraf &nbsp;·&nbsp; Youssef Abu Basha &nbsp;·&nbsp; Mahmoud Haroun</div>
+      <div class="title-stats">
+        <div><strong>7.9996</strong><small>cipher entropy / 8</small></div>
+        <div><strong>100%</strong><small>pixels changed</small></div>
+        <div><strong>0</strong><small>decryption byte diff</small></div>
+      </div>
+    </div>
+    <figure class="hero-fig">
+      <canvas class="anim" data-anim="hero" width="560" height="560"></canvas>
+      <figcaption><b>Fig. 0</b> Plain image dissolving into cipher noise under the full pipeline.</figcaption>
+    </figure>
+    <aside class="notes">إحنا عملنا نظام تشفير صور بالباسورد اسمه ChromaShift. الفكرة مش خطوة واحدة، دي ثلاث حركات فوق بعض: بنبدّل أماكن البكسلات، بنلخبط الألوان جوه كل بكسل، وبعدين بننشر التغيير على الصورة كلها رايح جاي. النتيجة إنتروبي 7.9996 وكل البكسلات اتغيرت، والفك بيرجع الصورة بفرق صفر.</aside>
+  </section>
+
+  <!-- 2 PROBLEM -->
+  <section class="slide" data-section="01 · Problem">
+    <header class="shead"><div><div class="kicker">01 — Why images are different</div><h2>A picture is not random data.<br>That structure is the leak.</h2></div><p class="lead">Neighbouring pixels are highly correlated, histograms are peaked, and large flat regions repeat. A weak cipher leaves the scene visible even when every value changes.</p></header>
+    <div class="grid2">
+      <figure class="panel"><canvas class="anim" data-anim="problem" width="560" height="330"></canvas><figcaption><b>Fig. 1</b> Adjacent-pixel correlation: plain image (blue) collapses to a cloud after encryption (teal).</figcaption></figure>
+      <div class="stack">
+        <div class="fact"><span>01</span><div><h3>Spatial redundancy</h3><p>Edges and regions survive value-only substitution.</p></div></div>
+        <div class="fact"><span>02</span><div><h3>Statistical redundancy</h3><p>Peaked histograms reveal brightness and content.</p></div></div>
+        <div class="fact"><span>03</span><div><h3>Design response</h3><p>Destroy <b>position</b>, <b>color relation</b>, and <b>locality</b> — in that order.</p></div></div>
+      </div>
+    </div>
+    <aside class="notes">الصورة مش بيانات عشوائية. البكسلات اللي جنب بعض شبه بعض، والهيستوجرام له قمم واضحة. لو غيّرنا القيم بس، شكل الصورة ممكن يفضل باين. عشان كده صممنا ثلاث طبقات: ندمر المكان، وبعدين علاقة الألوان، وبعدين أي أثر محلي.</aside>
+  </section>
+
+  <!-- 3 IDEA -->
+  <section class="slide" data-section="02 · Our idea">
+    <header class="shead"><div><div class="kicker">02 — Our idea</div><h2>Three moves. Each one removes<br>a different kind of structure.</h2></div><p class="lead">The cipher is deliberately readable: every stage has a classical idea behind it, and decryption is the exact inverse in reverse order.</p></header>
+    <div class="moves">
+      <article class="move blue-card"><div class="move-no">MOVE 01</div><canvas class="anim" data-anim="ideaRows" width="340" height="210"></canvas><h3>Transposition</h3><p>Rows and columns cyclically shift by password-derived amounts.</p><code>confusion of position</code></article>
+      <div class="arrow">→</div>
+      <article class="move violet-card"><div class="move-no">MOVE 02</div><canvas class="anim" data-anim="ideaFeistel" width="340" height="210"></canvas><h3>Feistel color mixing</h3><p>R, G and B inside each pixel hide one another.</p><code>confusion of value</code></article>
+      <div class="arrow">→</div>
+      <article class="move teal-card"><div class="move-no">MOVE 03</div><canvas class="anim" data-anim="ideaWave" width="340" height="210"></canvas><h3>Boomerang autokey</h3><p>A forward wave, then a backward wave, spreads every change.</p><code>diffusion everywhere</code></article>
+    </div>
+    <aside class="notes">الفكرة ثلاث حركات. الأولى زحلقة صفوف وأعمدة ودي بتشيل البنية المكانية. التانية Feistel جوه البكسل ودي بتلخبط الألوان. التالتة موجة دومينو رايحة وراجعة ودي بتنشر أي تغيير على الصورة كلها.</aside>
+  </section>
+
+  <!-- 4 KEYGEN -->
+  <section class="slide" data-section="03 · Key generation">
+    <header class="shead"><div><div class="kicker">03 — Key generation</div><h2>One password expands into<br>every secret the cipher needs.</h2></div><p class="lead">A seeded PRNG is domain-separated with a different salt per purpose, so the same password deterministically rebuilds the identical key material for decryption.</p></header>
+    <div class="keyflow">
+      <div class="keybox password"><small>USER INPUT</small><strong>password</strong><code>"correct horse…"</code></div>
+      <div class="flow-arrow">＋ salt →</div>
+      <div class="keybox prng"><small>SEEDED PRNG</small><strong>Random(password + salt)</strong><canvas class="anim" data-anim="keybytes" width="330" height="86"></canvas></div>
+      <div class="flow-arrow">→</div>
+      <div class="key-outputs">
+        <div><b class="c-blue">rows / cols</b><span>shift per row &amp; column</span></div>
+        <div><b class="c-violet">feistel</b><span>3 key bytes per pixel</span></div>
+        <div><b class="c-teal">boomerang + iv</b><span>mask stream &amp; 2 IV bytes</span></div>
+        <div><b>round r</b><span><code>password:r{r}</code> re-keys each round</span></div>
+      </div>
+    </div>
+    <div class="equation">seed<sub>salt</sub> = password ∥ salt &nbsp;&nbsp;·&nbsp;&nbsp; K<sub>salt</sub> = PRNG(seed<sub>salt</sub>) &nbsp;&nbsp;·&nbsp;&nbsp; salt ∈ {rows, cols, feistel, boomerang, iv}</div>
+    <aside class="notes">الباسورد هو المدخل السري الوحيد. بنضيف له كلمة مختلفة لكل استخدام، اسمها salt، وبنولّد أرقام شبه عشوائية: إزاحات الصفوف والأعمدة، مفاتيح الألوان، ومجرى الموجة وقيم البداية. نفس الباسورد يولّد نفس الأرقام، فالفك يقدر يعكس كل خطوة.</aside>
+  </section>
+
+  <!-- 5 ROWS -->
+  <section class="slide" data-section="04 · Move 01 — Rows">
+    <header class="shead compact"><div><div class="kicker c-blue">04 — Move 01 · Transposition</div><h2>Slice the image into row strips.<br>Shift each strip. Wrap around.</h2></div><div class="eq-card"><code>x′ = (x + s<sub>y</sub>) mod W</code><p>Every row <i>y</i> moves right by its own secret shift <i>s<sub>y</sub></i>. Pixels leaving the right edge re-enter on the left — nothing is lost.</p></div></header>
+    <figure class="wide-fig"><canvas class="anim" data-anim="rows" width="1120" height="390"></canvas><figcaption><b>Fig. 2</b> Live row transposition on real pixels. Labels are the actual password-derived shifts for each strip.</figcaption></figure>
+    <aside class="notes">هنا الصورة بتتقطع شرايط بالعرض. كل شريط بيتزق يمين بمقدار سري مختلف جاي من الباسورد. اللي يخرج من اليمين يدخل من الشمال تاني، فمفيش بكسل بيضيع. بصوا على الأرقام على الشمال، دي الإزاحات الحقيقية.</aside>
+  </section>
+
+  <!-- 6 COLUMNS -->
+  <section class="slide" data-section="04 · Move 01 — Columns">
+    <header class="shead compact"><div><div class="kicker c-blue">04 — Move 01 · Transposition</div><h2>Now the columns fall.<br>The scene loses its geometry.</h2></div><div class="eq-card"><code>y′ = (y + s<sub>x</sub>) mod H</code><p>After rows, every column <i>x</i> shifts down by <i>s<sub>x</sub></i> with the same wrap-around. Values are untouched — only positions move.</p></div></header>
+    <figure class="wide-fig"><canvas class="anim" data-anim="cols" width="1120" height="390"></canvas><figcaption><b>Fig. 3</b> Column transposition applied after Fig. 2. Decryption lifts columns first, then pulls rows back left.</figcaption></figure>
+    <aside class="notes">بعد الصفوف بنعمل نفس الحركة في الأعمدة لتحت. القيم نفسها ما اتغيرتش لحد دلوقتي، اللي اتغير هو مكان كل بكسل. وفي الفك بنعكس الترتيب: نطلع الأعمدة الأول وبعدين نرجع الصفوف شمال.</aside>
+  </section>
+
+  <!-- 7 FEISTEL -->
+  <section class="slide" data-section="05 · Move 02 — Feistel">
+    <header class="shead compact"><div><div class="kicker c-violet">05 — Move 02 · Feistel color mixing</div><h2>Zoom into one pixel.<br>Its colors start hiding each other.</h2></div><p class="lead">Each channel is updated from the other two plus a secret byte, sequentially — so decryption only needs subtraction in reverse order.</p></header>
+    <div class="grid-feistel">
+      <figure class="panel"><canvas class="anim" data-anim="feistel" width="560" height="360"></canvas><figcaption><b>Fig. 4</b> One real pixel, three sequential updates. Watch R, then G, then B change.</figcaption></figure>
+      <div class="eq-stack">
+        <div class="equation left">F(a,b,k) = ((31a) ⊕ (17b) ⊕ (13k)) mod 256</div>
+        <div class="equation left violet-eq">r₁ = (r + F(g, b, k₁)) mod 256<br>g₁ = (g + F(r₁, b, k₂)) mod 256<br>b₁ = (b + F(r₁, g₁, k₃)) mod 256</div>
+        <p class="note">Why it inverts: when undoing <code>b₁</code>, both <code>r₁</code> and <code>g₁</code> are still known — subtract the same <code>F</code> and <code>b</code> returns exactly.</p>
+      </div>
+    </div>
+    <aside class="notes">دلوقتي بنقرّب على بكسل واحد. الأحمر الجديد بيتحسب من الأخضر والأزرق ورقم سري. بعدين الأخضر من الأحمر الجديد والأزرق، وبعدين الأزرق. الترتيب المتسلسل ده هو سر إن الفك سهل: بنطرح بنفس المعادلة بالعكس.</aside>
+  </section>
+
+  <!-- 8 BOOMERANG FWD -->
+  <section class="slide" data-section="06 · Move 03 — Forward wave">
+    <header class="shead compact"><div><div class="kicker c-teal">06 — Move 03 · Boomerang autokey</div><h2>The forward wave: every byte<br>carries the previous one with it.</h2></div><div class="eq-card"><code>mask<sub>i</sub> = ROTL₃(c<sub>i−1</sub>) ⊕ k<sub>i</sub><br>c<sub>i</sub> = (p<sub>i</sub> + mask<sub>i</sub>) mod 256</code><p>Feedback starts from a password-derived IV. One changed byte poisons everything after it.</p></div></header>
+    <figure class="wide-fig"><canvas class="anim" data-anim="waveFwd" width="1120" height="390"></canvas><figcaption><b>Fig. 5</b> Forward autokey wave sweeping the byte stream in raster order.</figcaption></figure>
+    <aside class="notes">الموجة الرايحة بتمشي على بايتات الصورة بالترتيب. كل بايت بيتلخبط بماسك جاي من البايت المشفر اللي قبله ومن المفتاح. فأي تغيير صغير بيتنقل للي بعده ويفضل مكمل لآخر الصورة.</aside>
+  </section>
+
+  <!-- 9 BOOMERANG BWD -->
+  <section class="slide" data-section="06 · Move 03 — Backward wave">
+    <header class="shead compact"><div><div class="kicker c-teal">06 — Move 03 · Boomerang autokey</div><h2>Then the wave comes back.<br>Now nothing stays local.</h2></div><div class="eq-card"><code>mask<sub>i</sub> = ROTL₃(c<sub>i+1</sub>) ⊕ k<sub>N−1−i</sub></code><p>The return pass removes the forward wave's one blind spot — the beginning of the image — giving full two-way diffusion.</p></div></header>
+    <figure class="wide-fig"><canvas class="anim" data-anim="waveBwd" width="1120" height="390"></canvas><figcaption><b>Fig. 6</b> Backward wave. Forward-only diffusion would leave early bytes weakly mixed; the return pass closes that gap.</figcaption></figure>
+    <aside class="notes">لو وقفنا عند الموجة الرايحة، أول الصورة هيبقى أضعف من آخرها. عشان كده بنلف ونرجع بموجة تانية من الآخر للأول. كده كل بايت اتأثر باللي قبله واللي بعده، ومفيش منطقة محلية سليمة.</aside>
+  </section>
+
+  <!-- 10 PIPELINE -->
+  <section class="slide" data-section="07 · Full pipeline">
+    <header class="shead"><div><div class="kicker">07 — Full pipeline</div><h2>One round, three stages.<br>Repeat with a fresh round key.</h2></div><p class="lead">Modes expose each idea separately for study; the full cipher composes all three. Decryption is the mirror image.</p></header>
+    <div class="pipeline">
+      <div class="pipe-node plain">Plain<br>image</div><div class="arrow">→</div>
+      <div class="pipe-node blue-node"><small>STAGE 1</small>Transposition<span>rows → columns</span></div><div class="arrow">→</div>
+      <div class="pipe-node violet-node"><small>STAGE 2</small>Feistel mixing<span>R → G → B per pixel</span></div><div class="arrow">→</div>
+      <div class="pipe-node teal-node"><small>STAGE 3</small>Boomerang<span>forward → backward</span></div><div class="arrow">→</div>
+      <div class="pipe-node cipher">Cipher<br>noise</div>
+      <div class="round-loop">↺ &nbsp;rounds 1–10 · key = password:r{round}</div>
+    </div>
+    <div class="mode-table">
+      <div class="mode-row head"><span>Mode</span><span>Stages active</span><span>Purpose</span></div>
+      <div class="mode-row"><code>transposition</code><span>Stage 1 only</span><span>Isolate position confusion</span></div>
+      <div class="mode-row"><code>autokey</code><span>Stages 2 + 3</span><span>Isolate value confusion + diffusion</span></div>
+      <div class="mode-row"><code>boomerang</code><span>Stages 1 + 2 + 3</span><span>Full cipher (default)</span></div>
+    </div>
+    <aside class="notes">دي الصورة الكاملة لجولة واحدة: زحلقة، لخبطة ألوان، موجة رايحة راجعة. ممكن نكرر الجولات وكل جولة بمفتاح مختلف مشتق من الباسورد ورقم الجولة. والأوضاع بتسمح ندرس كل مرحلة لوحدها.</aside>
+  </section>
+
+  <!-- 11 RESULTS -->
+  <section class="slide" data-section="08 · Results">
+    <header class="shead compact"><div><div class="kicker">08 — Experimental results</div><h2>The cipher histogram is flat.<br>The numbers agree.</h2></div><p class="lead">Measured on a 480×315 photograph, full mode, one round. Decryption is byte-exact.</p></header>
+    <div class="grid-results">
+      <figure class="panel"><canvas class="anim" data-anim="histogram" width="600" height="340"></canvas><figcaption><b>Fig. 7</b> Grayscale histogram before (blue) and after (teal) encryption.</figcaption></figure>
+      <div class="metrics">
+        <div class="metric"><span>Entropy</span><strong>7.8259 → 7.9996</strong><small>ideal random = 8.0000</small></div>
+        <div class="metric"><span>NPCR</span><strong>100%</strong><small>pixels changed</small></div>
+        <div class="metric"><span>UACI</span><strong>33.1%</strong><small>mean intensity change</small></div>
+        <div class="metric"><span>Decrypt diff</span><strong>0 bytes</strong><small>of 453,600 — exact inverse</small></div>
+      </div>
+    </div>
+    <aside class="notes">النتائج على صورة حقيقية وجولة واحدة بس: الإنتروبي وصل 7.9996 من 8، وكل البكسلات اتغيرت، ومتوسط تغير الشدة 33.1 في المية. والأهم إن الفك رجع الصورة بفرق صفر بايت.</aside>
+  </section>
+
+  <!-- 12 AVALANCHE -->
+  <section class="slide" data-section="08 · Avalanche">
+    <header class="shead compact"><div><div class="kicker">08 — Avalanche &amp; wrong key</div><h2>Flip one pixel. Everything moves.<br>Miss the password. Nothing returns.</h2></div><p class="lead">The two classic sanity checks for an image cipher, run on the real algorithm.</p></header>
+    <div class="triptych">
+      <figure><canvas class="anim" data-anim="avalanche" width="360" height="300"></canvas><figcaption><b>Fig. 8a</b> One input pixel +1 → 100% of cipher pixels change.</figcaption></figure>
+      <figure><canvas class="anim" data-anim="wrongkey" width="360" height="300"></canvas><figcaption><b>Fig. 8b</b> Decryption with a wrong password stays noise.</figcaption></figure>
+      <figure><canvas class="anim" data-anim="roundtrip" width="360" height="300"></canvas><figcaption><b>Fig. 8c</b> Correct password restores the image exactly.</figcaption></figure>
+    </div>
+    <aside class="notes">اختبارين مهمين: لو غيّرنا بكسل واحد بس في الأصل، الصورة المشفرة كلها بتتغير. ولو فكينا بباسورد غلط الناتج بيفضل ضوضاء. بالباسورد الصح الصورة بترجع زي ما كانت بالظبط.</aside>
+  </section>
+
+  <!-- 13 LIMITATIONS -->
+  <section class="slide" data-section="09 · Limitations">
+    <header class="shead"><div><div class="kicker">09 — Limitations &amp; future work</div><h2>Honest scope: a teaching cipher,<br>not an AES replacement.</h2></div><p class="lead">Strong diffusion statistics are necessary, not sufficient. We state the gaps plainly.</p></header>
+    <div class="limits">
+      <article><h3>Key derivation</h3><p>The password seeds a PRNG directly — fast to brute-force. <b>Next:</b> PBKDF2 / Argon2 with a random per-image salt.</p></article>
+      <article><h3>No authentication</h3><p>Nothing detects tampering with the cipher image. <b>Next:</b> an HMAC tag verified before decryption.</p></article>
+      <article><h3>Deterministic output</h3><p>Same image + password → same cipher. <b>Next:</b> random IV/salt stored with the file.</p></article>
+      <article><h3>Evaluation depth</h3><p>Entropy/NPCR/UACI only. <b>Next:</b> correlation coefficients, differential attacks, AES-CTR baseline comparison.</p></article>
+    </div>
+    <aside class="notes">بصراحة دي خوارزمية تعليمية مش بديل AES. اشتقاق المفتاح من الباسورد مباشرة سريع للتخمين، ومفيش تحقق من سلامة الصورة المشفرة. التطوير الجاي: Argon2 وملح عشوائي ووسم تحقق ومقارنة مع AES.</aside>
+  </section>
+
+  <!-- 14 DEMO -->
+  <section class="slide" data-section="10 · Live demo">
+    <div class="demo-grid">
+      <div>
+        <div class="kicker">10 — Try it live</div>
+        <h2 class="demo-title">Scan. Encrypt<br>your own image.</h2>
+        <p class="lead">The demo runs the exact algorithm in your browser — same code path, byte-identical output to the Python implementation.</p>
+        <div class="team-split">
+          <div><b>Waleed</b><span>keys + transposition · lines 1–56</span></div>
+          <div><b>Youssef Ashraf</b><span>Feistel + forward wave · 57–99</span></div>
+          <div><b>Youssef Abu Basha</b><span>backward wave + decrypt · 100–145</span></div>
+          <div><b>Mahmoud Haroun</b><span>rounds, modes, integration · 146–181</span></div>
+        </div>
+      </div>
+      <div class="qr-cards">
+        <figure class="qr-card"><img src="../docs/qr-demo.png" alt="QR code for live demo"><figcaption><b>Live demo</b><code>waledlagmy00991.github.io/ChromaShift</code></figcaption></figure>
+        <figure class="qr-card"><img src="../docs/qr-github.png" alt="QR code for GitHub repository"><figcaption><b>Source code</b><code>github.com/waledlagmy00991/ChromaShift</code></figcaption></figure>
+      </div>
+    </div>
+    <aside class="notes">دي نهاية العرض. الكيو آر الأول للديمو الحي، جربوا تشفروا صورة بنفسكم. والتاني للكود على GitHub. ودي تقسيمة الفريق على أجزاء الكود. شكرًا لحسن استماعكم، وجاهزين للأسئلة.</aside>
+  </section>
+
+ </main>
+ <div id="chrome">
+   <div id="brand">ChromaShift</div>
+   <div id="section-label"></div>
+   <div id="controls">
+     <button id="btn-prev" title="Previous (←)">‹</button>
+     <button id="btn-play" title="Play / pause animation (P)">❚❚</button>
+     <input id="scrub" type="range" min="0" max="1000" value="0" title="Scrub animation">
+     <button id="btn-notes" title="Speaker notes (N)">Notes</button>
+     <button id="btn-next" title="Next (→ / Space)">›</button>
+     <span id="counter"></span>
+   </div>
+   <div id="progress"><div id="progress-bar"></div></div>
+ </div>
+ <div id="notes-panel" hidden></div>
+</div>
+<script src="../assets/chroma-core.js"></script>
+<script src="assets/deck.js"></script>
+</body>
+</html>
